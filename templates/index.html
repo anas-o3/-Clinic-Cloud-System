@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة العيادة الذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #018DB0;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #334155;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 1100px; margin: auto; }
+        .header { text-align: center; margin-bottom: 40px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            text-align: center;
+            border-bottom: 4px solid var(--primary-color);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2.5fr;
+            gap: 30px;
+        }
+
+        .form-card, .table-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: 'Cairo';
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover { background-color: #015f78; transform: translateY(-2px); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background-color: #f1f5f9; padding: 12px; text-align: right; color: #64748b; font-size: 0.85rem; }
+        td { padding: 12px; border-bottom: 1px solid #f1f5f9; }
+
+        .badge {
+            background: #e0f2f1;
+            color: #00796b;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        #searchInput {
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🏥 نظام العيادة الذكي</h1>
+        <p>إدارة بيانات المرضى عبر السحابة</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-users fa-2x" style="color: var(--primary-color);"></i>
+            <h3>{{ patients|length }}</h3>
+            <p>إجمالي المرضى</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-user-md fa-2x" style="color: #10b981;"></i>
+            <h3>نشط</h3>
+            <p>حالة الأطباء</p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="form-card">
+            <h3><i class="fas fa-user-plus"></i> تسجيل جديد</h3>
+            <form action="/add_patient" method="POST">
+                <input type="text" name="name" placeholder="اسم المريض" required>
+                <input type="number" name="age" placeholder="العمر" required>
+                
+                <select id="specialty" name="condition" required onchange="updateDoctors()">
+                    <option value="" disabled selected>اختر التخصص</option>
+                    <option value="عظام">عظام</option>
+                    <option value="باطنة">باطنة</option>
+                    <option value="أطفال">أطفال</option>
+                </select>
+
+                <select id="doctor" name="doctor_name" required>
+                    <option value="" disabled selected>اختر الطبيب</option>
+                </select>
+
+                <button type="submit">ارسال</button>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <h3><i class="fas fa-clipboard-list"></i> سجلات المرضى</h3>
+            <input type="text" id="searchInput" onkeyup="searchTable()" placeholder="🔍 ابحث عن مريض بالاسم...">
+            
+            <table id="patientsTable">
+                <thead>
+                    <tr>
+                        <th>المريض</th>
+                        <th>العمر</th>
+                        <th>التخصص</th>
+                        <th>الطبيب</th>
+                        <th>إجراء</th>
+                    </tr>
+                </thead>
+<tbody>
+                    {% for patient in patients %}
+                    <tr>
+                        <td><strong>{{ patient.name }}</strong></td>
+                        <td>{{ patient.age }} سنة</td>
+                        <td><span class="badge">{{ patient.condition }}</span></td>
+                        <td><i class="fas fa-user-md" style="font-size: 0.8rem; color: #64748b;"></i> {{ patient.doctor }}</td>
+                        <td>
+                            <a href="/edit_patient/{{ patient.id }}" style="color: #018DB0; text-decoration: none; margin-left: 15px;">
+                                <i class="fas fa-edit"></i> تعديل
+                            </a>
+                            <a href="/delete_patient/{{ patient.id }}" 
+                                style="color: #ef4444; text-decoration: none;"
+                                onclick="return confirm('هل أنت متأكد من حذف سجل المريض: {{ patient.name }}؟')">
+                                <i class="fas fa-trash-alt"></i> حذف
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// تحديث قائمة الأطباء
+const doctorsMap = {
+    "عظام": ["د. أحمد علي", "د. سارة محمود"],
+    "باطنة": ["د. خالد حسن", "د. منى القاضي"],
+    "أطفال": ["د. عمر ياسين", "د. ليلى خالد"]
+};
+
+function updateDoctors() {
+    const specialty = document.getElementById("specialty").value;
+    const doctorSelect = document.getElementById("doctor");
+    doctorSelect.innerHTML = '<option value="" disabled selected>اختر الطبيب</option>';
+
+    if (doctorsMap[specialty]) {
+        doctorsMap[specialty].forEach(doc => {
+            let opt = document.createElement("option");
+            opt.value = doc; opt.text = doc;
+            doctorSelect.appendChild(opt);
+        });
+    }
+}
+
+// وظيفة البحث في الجدول
+function searchTable() {
+    let input = document.getElementById("searchInput");
+    let filter = input.value.toUpperCase();
+    let tr = document.getElementById("patientsTable").getElementsByTagName("tr");
+
+    for (let i = 1; i < tr.length; i++) {
+        let td = tr[i].getElementsByTagName("td")[0];
+        if (td) {
+            let txtValue = td.textContent || td.innerText;
+            tr[i].style.display = txtValue.toUpperCase().indexOf(filter) > -1 ? "" : "none";
+        }
+    }
+}
+</script>
+
+</body>
+</html>
